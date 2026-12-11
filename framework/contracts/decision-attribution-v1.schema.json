@@ -1,0 +1,20 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"urn:fightlab:decision-attribution:v1",
+  "type":"object",
+  "required":["schema","base_family","base_inputs","tactical_family","search_family","selected_family","selected_inputs","mode","behavior_probability","behavior_probability_status","on_policy_eligible"],
+  "properties":{
+    "schema":{"const":"fightlab.decision-attribution.v1"},
+    "base_family":{"type":"integer","minimum":0},
+    "tactical_family":{"type":"integer","minimum":0},
+    "search_family":{"type":"integer","minimum":0},
+    "selected_family":{"type":"integer","minimum":0},
+    "base_inputs":{"$ref":"#/$defs/inputs"},
+    "selected_inputs":{"$ref":"#/$defs/inputs"},
+    "mode":{"enum":["search","tactical_commitment","incumbent_fallback"]},
+    "behavior_probability":{"type":"null"},
+    "behavior_probability_status":{"const":"unavailable: sampled proposal, timed search and commitment do not expose a marginal execution law"},
+    "on_policy_eligible":{"const":false}
+  },
+  "$defs":{"inputs":{"type":"array","minItems":1,"items":{"type":"integer","minimum":0}}}
+}

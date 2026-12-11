@@ -1,0 +1,20 @@
+name: Source contracts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  windows-contracts:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python tools/audit_public_tree.py
+      - name: Prepare JSON headers
+        run: vcpkg install nlohmann-json:x64-windows
+      - name: Configure
+        shell: pwsh
+        run: cmake -S . -B build -DJSON_ROOT="$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/include"
+      - run: cmake --build build --config Release
+      - run: ctest --test-dir build -C Release --output-on-failure

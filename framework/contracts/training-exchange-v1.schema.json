@@ -1,0 +1,2101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:fightlab:training-exchange:v1",
+  "title": "FightLab dual-seat training exchange v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/source"
+    },
+    {
+      "$ref": "#/$defs/transition"
+    },
+    {
+      "$ref": "#/$defs/sample"
+    }
+  ],
+  "$defs": {
+    "point": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "box": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": "number"
+        },
+        "minItems": 2,
+        "maxItems": 2
+      },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "regions": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "enum": [
+            "missing",
+            "partial",
+            "complete"
+          ]
+        },
+        "visible_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/box"
+          }
+        }
+      },
+      "required": [
+        "coverage",
+        "visible_total",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "constraint": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 11,
+          "description": "0 can_act,1 hitstun,2 blockstun,3 hitstop,4 guarding,5 guard_available,6 invulnerable,7 melee invulnerable,8 projectile invulnerable,9 throw invulnerable,10 armored,11 cancel."
+        },
+        "value": {
+          "type": "boolean"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "window": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "command",
+        "window"
+      ],
+      "additionalProperties": false,
+      "description": "Missing constraint means unavailable. Null window certifies only the sampling update."
+    },
+    "resource": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "value": {
+          "type": "number"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "maximum"
+      ],
+      "additionalProperties": false,
+      "description": "0 spirit points,1 visible hand count,2 card gauge points,3 visible card cost,4 observed maximum spirit."
+    },
+    "fighter": {
+      "type": "object",
+      "properties": {
+        "known": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Presence bits 1,2,4,8,16,32,64,128 in order: character, action, phase, action_frame, position, hp, resource, facing. A clear bit requires null."
+        },
+        "character": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Already visible game action ID, not an executable command."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Visible phase: 0 neutral, 1 approach, 2 retreat, 3 airborne, 4 blockstun, 5 forced reaction, 6 melee, 7 shot, 8 skill, 9 spell, 10 recovery, 11 unclassified."
+        },
+        "action_frame": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "World axes x-right, y-up. Normalized as [x/1280,y/1000]. No seat mirror."
+        },
+        "hp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "HP / 10000, clamped. Use absolute cumulative damage for damage attribution."
+        },
+        "resource": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Spirit / 1000, clamped. Raw gauges with source maxima are in resources."
+        },
+        "facing": {
+          "enum": [
+            -1,
+            1,
+            null
+          ]
+        }
+      },
+      "required": [
+        "known",
+        "character",
+        "action",
+        "phase",
+        "action_frame",
+        "position",
+        "hp",
+        "resource",
+        "facing"
+      ],
+      "additionalProperties": false
+    },
+    "timing": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "enum": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "sequence_elapsed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage_elapsed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "stage_remaining": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "startup_length": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "active_length": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recovery_length": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "stage",
+        "sequence_elapsed",
+        "stage_elapsed",
+        "stage_remaining",
+        "startup_length",
+        "active_length",
+        "recovery_length"
+      ],
+      "additionalProperties": false,
+      "description": "Published nominal animation timing in logic updates, subject to cancellation and hitstop."
+    },
+    "facts": {
+      "type": "object",
+      "properties": {
+        "geometry_anchor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Raw visible geometry anchor in world pixels."
+        },
+        "attacks": {
+          "$ref": "#/$defs/regions"
+        },
+        "hurts": {
+          "$ref": "#/$defs/regions"
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/constraint"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/resource"
+          }
+        },
+        "nominal_timing": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timing"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "geometry_anchor",
+        "attacks",
+        "hurts",
+        "constraints",
+        "resources",
+        "nominal_timing"
+      ],
+      "additionalProperties": false
+    },
+    "entity": {
+      "type": "object",
+      "properties": {
+        "track": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "kind": {
+          "enum": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        "type": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "enum": [
+                0,
+                1
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "targets": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "velocity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "velocity_from_source": {
+          "type": "boolean"
+        },
+        "entered": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attack_regions": {
+          "$ref": "#/$defs/regions"
+        },
+        "active_window": {
+          "anyOf": [
+            {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "track",
+        "kind",
+        "type",
+        "owner",
+        "targets",
+        "position",
+        "velocity",
+        "velocity_from_source",
+        "entered",
+        "attack_regions",
+        "active_window"
+      ],
+      "additionalProperties": false,
+      "description": "[id,generation] tracks a lifetime; null is untrackable. Positions and velocities are world pixels and pixels/update. Ownership uses absolute seats."
+    },
+    "entities": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "enum": [
+            "missing",
+            "partial",
+            "complete"
+          ]
+        },
+        "visible_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/entity"
+          }
+        }
+      },
+      "required": [
+        "coverage",
+        "visible_total",
+        "items"
+      ],
+      "additionalProperties": false,
+      "description": "Variable length, no exporter cap. Partial/missing coverage cannot establish an empty scene."
+    },
+    "telegraphs": {
+      "type": "object",
+      "properties": {
+        "coverage": {
+          "enum": [
+            "missing",
+            "partial",
+            "complete"
+          ]
+        },
+        "visible_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "owner": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      0,
+                      1
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "track": {
+                "anyOf": [
+                  {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "possible_updates": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "type",
+              "owner",
+              "track",
+              "possible_updates"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "coverage",
+        "visible_total",
+        "items"
+      ],
+      "additionalProperties": false,
+      "description": "Only telegraphed intervals visible by this update."
+    },
+    "risk": {
+      "type": "object",
+      "properties": {
+        "contact": {
+          "enum": [
+            -1,
+            0,
+            1
+          ]
+        },
+        "linear_first_contact": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "linear_coverage_complete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "contact",
+        "linear_first_contact",
+        "linear_coverage_complete"
+      ],
+      "additionalProperties": false,
+      "description": "Current visible geometric contact -1 unknown, 0 separated, 1 touching. Linear first contact is extrapolated time in updates, not observed hit."
+    },
+    "span": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "boolean"
+        }
+      ],
+      "items": false,
+      "minItems": 5,
+      "maxItems": 5
+    },
+    "seat": {
+      "type": "object",
+      "properties": {
+        "seat": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "character_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "player_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_type": {
+          "enum": [
+            "recorded_policy",
+            "stock_ai",
+            "unknown",
+            "replay_unverified_player"
+          ]
+        },
+        "model_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "on_policy_eligible": {
+          "const": false
+        }
+      },
+      "required": [
+        "seat",
+        "character_ids",
+        "player_id",
+        "source_type",
+        "model_sha256",
+        "on_policy_eligible"
+      ],
+      "additionalProperties": false
+    },
+    "command": {
+      "type": "object",
+      "properties": {
+        "seat": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "absolute_mask": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "valid": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "enum": [
+            "own_end_update_readback",
+            "unavailable"
+          ]
+        },
+        "submitted_mask": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "submission_matches": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "seat",
+        "absolute_mask",
+        "valid",
+        "evidence",
+        "submitted_mask",
+        "submission_matches"
+      ],
+      "additionalProperties": false,
+      "description": "Absolute 10-bit physical mask; 0 is acknowledged neutral. Bit order up/down/left/right/A/B/C/D/switch/use. Opponent submission is unavailable unless separately published. Null applied mask is not neutral."
+    },
+    "actor_outcome": {
+      "type": "object",
+      "properties": {
+        "observed_action_id": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_motion_onset": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "attack_onset": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "observed_action_id",
+        "observed_motion_onset",
+        "attack_onset"
+      ],
+      "additionalProperties": false
+    },
+    "event": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "none",
+                "unknown",
+                "right_censored"
+              ]
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "onset"
+            },
+            "character_id": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "action_id": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "family": {
+              "enum": [
+                "melee",
+                "shot",
+                "skill",
+                "spell_card"
+              ]
+            },
+            "time_to_event": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "simultaneous": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rare_in_source": {
+              "type": "boolean"
+            },
+            "source_event_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "observed_duration": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "duration_status": {
+              "enum": [
+                "ended",
+                "right_censored",
+                "unknown",
+                "ambiguous_clock_reset"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "character_id",
+            "action_id",
+            "family",
+            "time_to_event",
+            "simultaneous",
+            "rare_in_source",
+            "source_event_count",
+            "observed_duration",
+            "duration_status"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "First proven visible change into a classified attack within (t,t+h]. None requires full observed horizon. Unknown onset/class before a potential event invalidates its first-event timing. Continued identical ID with an ambiguous clock reset is unknown. Rarity <=3 physical onsets of this character/action in this source only."
+    },
+    "outfighter": {
+      "type": "object",
+      "properties": {
+        "known": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255,
+          "description": "Presence bits 1,2,4,8,16,32,64,128 in order: character, action, phase, action_frame, position, hp, resource, facing. A clear bit requires null."
+        },
+        "character": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Already visible game action ID, not an executable command."
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Visible phase: 0 neutral, 1 approach, 2 retreat, 3 airborne, 4 blockstun, 5 forced reaction, 6 melee, 7 shot, 8 skill, 9 spell, 10 recovery, 11 unclassified."
+        },
+        "action_frame": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "World axes x-right, y-up. Normalized as [x/1280,y/1000]. No seat mirror."
+        },
+        "hp": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "HP / 10000, clamped. Use absolute cumulative damage for damage attribution."
+        },
+        "resource": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Spirit / 1000, clamped. Raw gauges with source maxima are in resources."
+        },
+        "facing": {
+          "enum": [
+            -1,
+            1,
+            null
+          ]
+        },
+        "velocity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position_world": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/constraint"
+          }
+        },
+        "resources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/resource"
+          }
+        }
+      },
+      "required": [
+        "known",
+        "character",
+        "action",
+        "phase",
+        "action_frame",
+        "position",
+        "hp",
+        "resource",
+        "facing",
+        "velocity",
+        "position_world",
+        "constraints",
+        "resources"
+      ],
+      "additionalProperties": false
+    },
+    "state": {
+      "type": "object",
+      "properties": {
+        "self": {
+          "$ref": "#/$defs/outfighter"
+        },
+        "opponent": {
+          "$ref": "#/$defs/outfighter"
+        },
+        "incoming": {
+          "$ref": "#/$defs/risk"
+        },
+        "outgoing": {
+          "$ref": "#/$defs/risk"
+        },
+        "entity_coverage": {
+          "enum": [
+            "missing",
+            "partial",
+            "complete"
+          ]
+        },
+        "entity_visible_total": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entity_tracks": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "self",
+        "opponent",
+        "incoming",
+        "outgoing",
+        "entity_coverage",
+        "entity_visible_total",
+        "entity_tracks"
+      ],
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "horizon": {
+          "enum": [
+            1,
+            4,
+            8,
+            16,
+            32
+          ]
+        },
+        "observed_updates": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "censor_reason": {
+          "enum": [
+            "terminal",
+            "capture_end",
+            "round_boundary",
+            "character_change",
+            "segment_break_or_missing_transition",
+            "update_gap",
+            null
+          ]
+        },
+        "opponent_attack": {
+          "$ref": "#/$defs/event"
+        },
+        "state": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/state"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "damage_received": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "simultaneous_attack": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "key_exchange": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "net_hp_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "horizon",
+        "observed_updates",
+        "censor_reason",
+        "opponent_attack",
+        "state",
+        "damage_received",
+        "simultaneous_attack",
+        "key_exchange",
+        "net_hp_value"
+      ],
+      "additionalProperties": false,
+      "description": "Endpoint state and value require a complete same-round same-character horizon. Damage is [self,opponent] original HP points from verified cumulative FLBSTEP1 counters. Key exchange means observed damage or simultaneous attack. Signed HP value is clipped net damage dealt minus damage taken, divided by 10000, at this horizon; no terminal bootstrap implied."
+    },
+    "causal": {
+      "type": "object",
+      "properties": {
+        "update_id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "game_frame": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "legal_action_tokens": {
+          "type": "null",
+          "description": "The archived capture has no complete per-update executable action mask. Use visible constraints separately."
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "continuous": {
+          "type": "boolean"
+        },
+        "segment_first": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retained_from": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dropped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "self": {
+          "$ref": "#/$defs/fighter"
+        },
+        "opponent": {
+          "$ref": "#/$defs/fighter"
+        },
+        "self_facts": {
+          "$ref": "#/$defs/facts"
+        },
+        "opponent_facts": {
+          "$ref": "#/$defs/facts"
+        },
+        "self_velocity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "opponent_velocity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "self_actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/span"
+          }
+        },
+        "opponent_actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/span"
+          }
+        },
+        "own_physical_history": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "items": false,
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "entities": {
+          "$ref": "#/$defs/entities"
+        },
+        "disappeared": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "disappearances_complete": {
+          "type": "boolean"
+        },
+        "telegraphs": {
+          "$ref": "#/$defs/telegraphs"
+        },
+        "incoming": {
+          "$ref": "#/$defs/risk"
+        },
+        "outgoing": {
+          "$ref": "#/$defs/risk"
+        },
+        "opportunity": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "health_lead": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resource_lead": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "self_rear_room": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "opponent_rear_room": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "update_id",
+        "game_frame",
+        "legal_action_tokens",
+        "active",
+        "continuous",
+        "segment_first",
+        "retained_from",
+        "dropped",
+        "self",
+        "opponent",
+        "self_facts",
+        "opponent_facts",
+        "self_velocity",
+        "opponent_velocity",
+        "self_actions",
+        "opponent_actions",
+        "own_physical_history",
+        "entities",
+        "disappeared",
+        "disappearances_complete",
+        "telegraphs",
+        "incoming",
+        "outgoing",
+        "opportunity",
+        "health_lead",
+        "resource_lead",
+        "self_rear_room",
+        "opponent_rear_room"
+      ],
+      "additionalProperties": false,
+      "description": "Only input eligible for encoding. Available after the originating logical update and before submission toward the next. All histories end at or before update_id. game_frame is the independent original host tick if available. Fighter velocity uses normalized position per logic update."
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "fightlab.training-exchange.v1"
+        },
+        "type": {
+          "const": "source"
+        },
+        "source_match_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "split": {
+          "enum": [
+            "unassigned",
+            "development",
+            "train",
+            "validation",
+            "test"
+          ]
+        },
+        "game_id": {
+          "const": "hisoutensoku"
+        },
+        "game_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ruleset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "adapter_schema": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "capture_schema": {
+          "const": "fightlab-dual-observed-v1"
+        },
+        "trajectory_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "raw_capture_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "origin": {
+          "enum": [
+            "live",
+            "replay"
+          ]
+        },
+        "transport": {
+          "type": "string",
+          "minLength": 1
+        },
+        "config": {
+          "type": "object"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "terminal": {
+          "type": "boolean"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "end_reason": {
+          "enum": [
+            "terminal",
+            "partial_footer",
+            "abrupt_eof"
+          ]
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "seats": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/seat"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "horizons": {
+          "const": [
+            1,
+            4,
+            8,
+            16,
+            32
+          ]
+        },
+        "reward_rule": {
+          "const": "signed_normalized_net_hp_v1"
+        },
+        "original_result": {
+          "type": "object",
+          "properties": {
+            "score": {
+              "anyOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              ]
+            },
+            "evidence": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "terminal_in_trajectory": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "score",
+            "evidence",
+            "terminal_in_trajectory"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "schema",
+        "type",
+        "source_match_id",
+        "group_id",
+        "split",
+        "game_id",
+        "game_version",
+        "ruleset",
+        "adapter_schema",
+        "capture_schema",
+        "trajectory_sha256",
+        "raw_capture_sha256",
+        "origin",
+        "transport",
+        "config",
+        "seed",
+        "terminal",
+        "complete",
+        "end_reason",
+        "score",
+        "seats",
+        "horizons",
+        "reward_rule"
+      ],
+      "additionalProperties": false,
+      "description": "Once per source. Both seats, copies and data augmentations inherit group_id and split. Unassigned requires explicit assignment before learning. Model IDs are immutable artifact hashes. Capture-time behavior probabilities are unavailable."
+    },
+    "transition": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "fightlab.training-exchange.v1"
+        },
+        "source_match_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "transition_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from_update": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to_update": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "type": {
+          "const": "transition"
+        },
+        "delta_updates": {
+          "const": 1
+        },
+        "available_views": {
+          "type": "array",
+          "items": {
+            "type": "boolean"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/command"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "reward": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "actor_outcomes": {
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/actor_outcome"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "damage_received": {
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "damage_source": {
+          "enum": [
+            "FLBSTEP1.hp_lost",
+            null
+          ]
+        },
+        "contact_attacker": {
+          "type": "null"
+        },
+        "terminal": {
+          "type": "boolean"
+        },
+        "truncation_by_seat": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "terminal",
+              "capture_end",
+              "round_boundary",
+              "character_change",
+              "segment_break_or_missing_transition",
+              "update_gap",
+              null
+            ]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": [
+        "schema",
+        "source_match_id",
+        "group_id",
+        "transition_id",
+        "round",
+        "from_update",
+        "to_update",
+        "type",
+        "delta_updates",
+        "available_views",
+        "inputs",
+        "reward",
+        "actor_outcomes",
+        "damage_received",
+        "damage_source",
+        "contact_attacker",
+        "terminal",
+        "truncation_by_seat"
+      ],
+      "additionalProperties": false,
+      "description": "One physical edge regardless of number of available seat views. Arrays use physical seats [0,1]. Endpoints refer to the original observation by (source_match_id,round,update,seat). Attacker identity is unavailable from cumulative damage or geometric overlap."
+    },
+    "sample": {
+      "type": "object",
+      "properties": {
+        "schema": {
+          "const": "fightlab.training-exchange.v1"
+        },
+        "source_match_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "transition_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from_update": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "to_update": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "type": {
+          "const": "seat_sample"
+        },
+        "seat": {
+          "enum": [
+            0,
+            1
+          ]
+        },
+        "source_type": {
+          "enum": [
+            "recorded_policy",
+            "stock_ai",
+            "unknown",
+            "replay_unverified_player"
+          ]
+        },
+        "player_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "opponent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "on_policy_eligible": {
+          "const": false
+        },
+        "causal_input": {
+          "$ref": "#/$defs/causal"
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "prefixItems": [
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/target"
+                },
+                {
+                  "properties": {
+                    "horizon": {
+                      "const": 1
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/target"
+                },
+                {
+                  "properties": {
+                    "horizon": {
+                      "const": 4
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/target"
+                },
+                {
+                  "properties": {
+                    "horizon": {
+                      "const": 8
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/target"
+                },
+                {
+                  "properties": {
+                    "horizon": {
+                      "const": 16
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/target"
+                },
+                {
+                  "properties": {
+                    "horizon": {
+                      "const": 32
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "items": false
+        }
+      },
+      "required": [
+        "schema",
+        "source_match_id",
+        "group_id",
+        "transition_id",
+        "round",
+        "from_update",
+        "to_update",
+        "type",
+        "seat",
+        "source_type",
+        "player_id",
+        "opponent_id",
+        "on_policy_eligible",
+        "causal_input",
+        "targets"
+      ],
+      "additionalProperties": false,
+      "description": "Derived linked view, not an additional match or physical transition. The entire targets object is post-hoc and unavailable at inference."
+    }
+  }
+}

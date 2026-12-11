@@ -1,0 +1,17 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"urn:fightlab:public-action-change:v1",
+  "title":"Visible physical fighter state change",
+  "description":"One reflection.public_changes item. It describes what the fighter visibly did on this update; contact attribution to an input command requires an independent receipt.",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["tick","seat","before","after","event","source"],
+  "properties":{
+    "tick":{"type":"integer","minimum":0},
+    "seat":{"enum":[0,1]},
+    "before":{"type":"integer","minimum":0},
+    "after":{"type":"integer","minimum":0},
+    "event":{"enum":["hit_reaction_started","guard_reaction_started","recovery_tech_started"]},
+    "source":{"type":"string","minLength":1}
+  }
+}
